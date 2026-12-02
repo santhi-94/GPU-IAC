@@ -22,7 +22,6 @@ resource "google_container_node_pool" "gpu_pool" {
   }
 
   upgrade_settings {
-    strategy        = "SURGE"
     max_surge       = 0
     max_unavailable = 1
   }
@@ -31,8 +30,8 @@ resource "google_container_node_pool" "gpu_pool" {
     machine_type = var.machine_type
     spot         = var.spot
     image_type   = "COS_CONTAINERD"
-    disk_size_gb = 30
-    disk_type    = "pd-standard"
+    disk_size_gb = var.disk_size_gb
+    disk_type    = var.disk_type
     tags         = var.node_tags
     metadata = {
       disable-legacy-endpoints = "true"

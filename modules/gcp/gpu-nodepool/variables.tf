@@ -74,3 +74,11 @@ variable "labels" {
   type    = map(string)
   default = {}
 }
+
+variable "disk_size_gb" {
+  type = number
+}
+
+variable "disk_type" {
+  type = string
+}

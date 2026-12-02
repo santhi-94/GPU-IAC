@@ -66,8 +66,9 @@ minimum and maximum of one node, so it can select any configured zone without
 requesting three GPUs. Because the pool is initialized at zero nodes, a pending
 GPU-requesting Pod is needed to trigger its first scale-up; after a node is
 created, autoscaling keeps the pool at or above its minimum of one. Both pools
-use COS Containerd, a 30 GB `pd-standard`
-boot disk, and automatic node repair and upgrades. GPU upgrades use the
+use COS Containerd and automatic node repair and upgrades. The system pool uses
+a 30 GB `pd-standard` boot disk; the dev GPU pool uses a 200 GB `pd-standard`
+boot disk. GPU upgrades use the
 `SURGE` strategy with zero surge and one unavailable node to stay within the
 one-GPU quota; this can temporarily leave no GPU node during an upgrade. The
 system pool's minimum of one node and the GPU node both incur ongoing VM

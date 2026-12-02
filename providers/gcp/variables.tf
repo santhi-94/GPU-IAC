@@ -102,3 +102,13 @@ variable "gpu_node_locations" {
   type    = list(string)
   default = []
 }
+
+variable "gpu_disk_size_gb" {
+  type    = number
+  default = 30
+}
+
+variable "gpu_disk_type" {
+  type    = string
+  default = "pd-standard"
+}

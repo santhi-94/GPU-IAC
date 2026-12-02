@@ -132,6 +132,8 @@ module "gpu_nodepool" {
   machine_type        = var.gpu.machine_type
   gpu_type            = var.gpu.gpu_type
   gpu_count           = var.gpu.gpu_count
+  disk_size_gb        = var.gpu_disk_size_gb
+  disk_type           = var.gpu_disk_type
   node_tags           = ["gke-node", "${var.context.project_id}-gke"]
   labels              = local.labels
 }

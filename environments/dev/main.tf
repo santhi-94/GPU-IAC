@@ -15,6 +15,8 @@ module "gcp" {
   min_gpu_node_count           = 1
   gpu_pool_autoscaling_enabled = true
   gpu_pool_spot                = true
+  gpu_disk_size_gb             = 200
+  gpu_disk_type                = "pd-standard"
   gpu_node_locations           = [
     "asia-south1-a",
     "asia-south1-b",
