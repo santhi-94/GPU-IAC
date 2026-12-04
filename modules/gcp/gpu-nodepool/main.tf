@@ -4,7 +4,7 @@ resource "google_container_node_pool" "gpu_pool" {
   location           = var.location
   node_locations     = var.node_locations
   node_count         = var.autoscaling_enabled ? null : var.node_count
-  initial_node_count = var.autoscaling_enabled ? 0 : null
+  initial_node_count = var.autoscaling_enabled ? max(var.min_node_count, 1) : null
 
   dynamic "autoscaling" {
     for_each = var.autoscaling_enabled ? [true] : []
@@ -35,6 +35,14 @@ resource "google_container_node_pool" "gpu_pool" {
     tags         = var.node_tags
     metadata = {
       disable-legacy-endpoints = "true"
+    }
+
+    dynamic "workload_metadata_config" {
+      for_each = var.workload_identity_enabled ? [true] : []
+
+      content {
+        mode = "GKE_METADATA"
+      }
     }
 
     dynamic "guest_accelerator" {

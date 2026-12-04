@@ -8,6 +8,7 @@ module "gcp" {
   context                      = var.context
   metadata                     = var.metadata
   gpu                          = var.gpu
+  gke_deletion_protection      = var.gke_deletion_protection
   gke_location                 = var.context.region
   deployment_mode              = "gke"
   enable_gpu_vm                = false
@@ -17,14 +18,15 @@ module "gcp" {
   gpu_pool_spot                = true
   gpu_disk_size_gb             = 200
   gpu_disk_type                = "pd-standard"
-  gpu_node_locations           = [
+  gpu_node_locations = [
     "asia-south1-a",
     "asia-south1-b",
     "asia-south1-c",
   ]
-  bucket_name                  = "aipl-storage"
-  bucket_location              = var.context.region
-  subnet_cidr                  = "10.10.0.0/16"
-  pods_cidr                    = "10.20.0.0/16"
-  services_cidr                = "10.30.0.0/16"
+  bucket_name       = var.bucket_name
+  bucket_location   = var.bucket_location
+  subnet_cidr       = var.subnet_cidr
+  pods_cidr         = var.pods_cidr
+  services_cidr     = var.services_cidr
+  workload_identity = var.workload_identity
 }

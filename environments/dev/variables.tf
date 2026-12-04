@@ -30,3 +30,44 @@ variable "gpu" {
     gpu_count    = number
   })
 }
+
+variable "subnet_cidr" {
+  type = string
+}
+
+variable "pods_cidr" {
+  type = string
+}
+
+variable "services_cidr" {
+  type = string
+}
+
+variable "bucket_name" {
+  type    = string
+  default = null
+}
+
+variable "bucket_location" {
+  type    = string
+  default = null
+}
+
+variable "gke_deletion_protection" {
+  type = bool
+}
+
+variable "workload_identity" {
+  type = object({
+    service_account_id         = string
+    namespaces                 = list(string)
+    kubernetes_service_account = string
+  })
+
+  validation {
+    condition = length(var.workload_identity.namespaces) > 0 && alltrue([
+      for namespace in var.workload_identity.namespaces : trimspace(namespace) != ""
+    ])
+    error_message = "workload_identity.namespaces must contain at least one non-empty namespace."
+  }
+}

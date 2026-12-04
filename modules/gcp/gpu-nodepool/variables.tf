@@ -82,3 +82,8 @@ variable "disk_size_gb" {
 variable "disk_type" {
   type = string
 }
+
+variable "workload_identity_enabled" {
+  type    = bool
+  default = false
+}

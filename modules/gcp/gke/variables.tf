@@ -11,6 +11,10 @@ variable "release_channel" {
   default = null
 }
 
+variable "deletion_protection" {
+  type = bool
+}
+
 variable "network" {
   type = string
 }
@@ -22,4 +26,17 @@ variable "subnetwork" {
 variable "labels" {
   type    = map(string)
   default = {}
+}
+
+variable "project_id" {
+  type = string
+}
+
+variable "workload_identity" {
+  type = object({
+    service_account_id         = string
+    namespaces                 = list(string)
+    kubernetes_service_account = string
+  })
+  default = null
 }

@@ -2,11 +2,11 @@ resource "google_container_cluster" "gke" {
   name     = var.cluster_name
   location = var.location
 
-  deletion_protection = false
+  deletion_protection = var.deletion_protection
   resource_labels     = var.labels
 
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = false
   }
 
   dynamic "release_channel" {
@@ -14,6 +14,14 @@ resource "google_container_cluster" "gke" {
 
     content {
       channel = release_channel.value
+    }
+  }
+
+  dynamic "workload_identity_config" {
+    for_each = var.workload_identity == null ? [] : [true]
+
+    content {
+      workload_pool = "${var.project_id}.svc.id.goog"
     }
   }
 
@@ -33,4 +41,23 @@ resource "google_container_cluster" "gke" {
     cluster_secondary_range_name  = "pods"
     services_secondary_range_name = "services"
   }
+}
+
+resource "google_service_account" "workload_identity" {
+  count = var.workload_identity == null ? 0 : 1
+
+  account_id = var.workload_identity.service_account_id
+}
+
+resource "google_service_account_iam_member" "workload_identity" {
+  for_each = var.workload_identity == null ? toset([]) : toset([
+    for namespace in var.workload_identity.namespaces : trimspace(namespace)
+    if trimspace(namespace) != ""
+  ])
+
+  service_account_id = google_service_account.workload_identity[0].name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[${each.key}/${var.workload_identity.kubernetes_service_account}]"
+
+  depends_on = [google_container_cluster.gke]
 }

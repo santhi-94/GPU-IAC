@@ -17,6 +17,11 @@ variable "gke_location" {
   default = null
 }
 
+variable "gke_deletion_protection" {
+  type    = bool
+  default = false
+}
+
 variable "metadata" {
   type = object({
     created_by   = string
@@ -55,6 +60,15 @@ variable "bucket_name" {
 
 variable "bucket_location" {
   type    = string
+  default = null
+}
+
+variable "workload_identity" {
+  type = object({
+    service_account_id         = string
+    namespaces                 = list(string)
+    kubernetes_service_account = string
+  })
   default = null
 }
 

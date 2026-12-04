@@ -15,7 +15,7 @@ provider "google" {
 }
 
 locals {
-  name_prefix = "${lower(var.context.team_name)}-${lower(var.context.business_unit)}-gke"
+  name_prefix  = "${lower(var.context.team_name)}-${lower(var.context.business_unit)}-gke"
   gke_location = var.gke_location == null ? var.context.zone : var.gke_location
 
   labels = {
@@ -58,12 +58,15 @@ module "gke" {
   count  = var.deployment_mode == "gke" ? 1 : 0
   source = "../../modules/gcp/gke"
 
-  cluster_name       = "${local.name_prefix}-cluster-${var.context.environment}"
-  location           = local.gke_location
-  release_channel    = var.context.environment == "dev" ? "STABLE" : null
-  network            = module.network.network_name
-  subnetwork         = module.network.subnet_name
-  labels             = local.labels
+  cluster_name        = "${local.name_prefix}-cluster-${var.context.environment}"
+  location            = local.gke_location
+  release_channel     = var.context.environment == "dev" ? "STABLE" : null
+  deletion_protection = var.gke_deletion_protection
+  network             = module.network.network_name
+  subnetwork          = module.network.subnet_name
+  labels              = local.labels
+  project_id          = var.context.project_id
+  workload_identity   = var.workload_identity
 }
 
 resource "google_container_node_pool" "system_pool" {
@@ -97,6 +100,14 @@ resource "google_container_node_pool" "system_pool" {
     metadata = {
       disable-legacy-endpoints = "true"
     }
+
+    dynamic "workload_metadata_config" {
+      for_each = var.workload_identity == null ? [] : [true]
+
+      content {
+        mode = "GKE_METADATA"
+      }
+    }
   }
 }
 
@@ -120,22 +131,23 @@ module "gpu_nodepool" {
   count  = var.deployment_mode == "gke" ? 1 : 0
   source = "../../modules/gcp/gpu-nodepool"
 
-  cluster_name        = module.gke[0].cluster_name
-  location            = local.gke_location
-  node_locations      = length(var.gpu_node_locations) > 0 ? var.gpu_node_locations : [var.context.zone]
-  node_pool_name      = "${local.name_prefix}-gpu-nodepool-${var.context.environment}"
-  autoscaling_enabled = var.gpu_pool_autoscaling_enabled
-  spot                = var.gpu_pool_spot
-  node_count          = var.gpu.node_count
-  min_node_count      = var.min_gpu_node_count
-  max_node_count      = var.gpu.node_count
-  machine_type        = var.gpu.machine_type
-  gpu_type            = var.gpu.gpu_type
-  gpu_count           = var.gpu.gpu_count
-  disk_size_gb        = var.gpu_disk_size_gb
-  disk_type           = var.gpu_disk_type
-  node_tags           = ["gke-node", "${var.context.project_id}-gke"]
-  labels              = local.labels
+  cluster_name              = module.gke[0].cluster_name
+  location                  = local.gke_location
+  node_locations            = length(var.gpu_node_locations) > 0 ? var.gpu_node_locations : [var.context.zone]
+  node_pool_name            = "${local.name_prefix}-gpu-nodepool-${var.context.environment}"
+  autoscaling_enabled       = var.gpu_pool_autoscaling_enabled
+  spot                      = var.gpu_pool_spot
+  node_count                = var.gpu.node_count
+  min_node_count            = var.min_gpu_node_count
+  max_node_count            = var.gpu.node_count
+  machine_type              = var.gpu.machine_type
+  gpu_type                  = var.gpu.gpu_type
+  gpu_count                 = var.gpu.gpu_count
+  disk_size_gb              = var.gpu_disk_size_gb
+  disk_type                 = var.gpu_disk_type
+  node_tags                 = ["gke-node", "${var.context.project_id}-gke"]
+  labels                    = local.labels
+  workload_identity_enabled = var.workload_identity != null
 }
 
 resource "google_storage_bucket" "model_artifacts" {
@@ -147,4 +159,12 @@ resource "google_storage_bucket" "model_artifacts" {
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
   labels                      = local.labels
+}
+
+resource "google_storage_bucket_iam_member" "workload_identity_reader" {
+  count = var.deployment_mode == "gke" && var.bucket_name != null && var.workload_identity != null ? 1 : 0
+
+  bucket = google_storage_bucket.model_artifacts[0].name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${module.gke[0].workload_identity_service_account_email}"
 }
